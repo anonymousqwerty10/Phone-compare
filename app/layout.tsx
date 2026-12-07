@@ -4,6 +4,9 @@ import "./globals.css";
 export const metadata = {
   title: "PhoneVersus - Compare Smartphones Side-by-Side",
   description: "Compare specs, battery life, cameras, and ratings across 207,690 smartphone matchups.",
+  verification: {
+    google: "Ysj-LNvhKZqbMGrEZ3qW4VS80dXg2_qrtmIntIJBXbI",
+  },
 };
 
 export default function RootLayout({
