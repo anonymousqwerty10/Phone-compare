@@ -8,13 +8,7 @@ export default function robots(): MetadataRoute.Robots {
       userAgent: "*",
       allow: "/",
     },
-    sitemap: [
-      `${BASE_URL}/sitemap/0.xml`,
-      `${BASE_URL}/sitemap/1.xml`,
-      `${BASE_URL}/sitemap/2.xml`,
-      `${BASE_URL}/sitemap/3.xml`,
-      `${BASE_URL}/sitemap/4.xml`,
-    ],
+    sitemap: Array.from({ length: 21 }, (_, i) => `${BASE_URL}/sitemap/${i}.xml`),
   };
 }
 

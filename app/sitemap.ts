@@ -1,12 +1,12 @@
 import type { MetadataRoute } from "next";
 import { createClient } from "@supabase/supabase-js";
-import { pairSlug } from "./search";
 
 const BASE_URL = "https://phone-compare.anonymousqwerty10.workers.dev";
-const CHUNK_SIZE = 45000;
+const CHUNK_SIZE = 10000; // Keeps each XML file under Cloudflare's 10ms CPU limit
 
 export async function generateSitemaps() {
-  return [{ id: 0 }, { id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }];
+  // 207,690 pairs / 10,000 per file = 21 sitemap files (0 to 20)
+  return Array.from({ length: 21 }, (_, id) => ({ id }));
 }
 
 export default async function sitemap({
@@ -41,7 +41,6 @@ export default async function sitemap({
   if (numericId === 0) {
     urls.push({
       url: BASE_URL,
-      lastModified: new Date(),
       changeFrequency: "daily",
       priority: 1.0,
     });
@@ -50,10 +49,11 @@ export default async function sitemap({
   let currentIndex = 0;
 
   for (let i = 0; i < phones.length; i++) {
+    const slugA = phones[i].slug;
     for (let j = i + 1; j < phones.length; j++) {
       if (currentIndex >= startIndex && currentIndex < endIndex) {
         urls.push({
-          url: `${BASE_URL}/${pairSlug(phones[i].slug, phones[j].slug)}`,
+          url: `${BASE_URL}/${slugA}-vs-${phones[j].slug}`,
           changeFrequency: "monthly",
           priority: 0.7,
         });
