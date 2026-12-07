@@ -247,7 +247,10 @@ export default async function ComparisonPage({ params }: { params: Promise<{ slu
       <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200">
         <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2.5 group">
-            <div className="w-9 h-9 rounded-xl bg-linear-to-br from-indigo-600 to-blue-600 flex items-center justify-center text-white font-black text-sm shadow-md shadow-indigo-500/20">
+            <div
+              style={{ background: 'linear-gradient(135deg, #4f46e5, #2563eb)' }}
+              className="w-9 h-9 rounded-xl flex items-center justify-center text-white font-black text-sm shadow-md shadow-indigo-500/20"
+            >
               VS
             </div>
             <span className="font-extrabold text-xl tracking-tight text-slate-900">
@@ -263,7 +266,10 @@ export default async function ComparisonPage({ params }: { params: Promise<{ slu
         </div>
       </header>
 
-      <div className="bg-linear-to-b from-slate-900 via-slate-900 to-indigo-950 text-white pt-10 pb-16 px-4 border-b border-slate-800">
+      <div
+        style={{ background: 'linear-gradient(180deg, #0f172a 0%, #0f172a 55%, #1e1b4b 100%)' }}
+        className="text-white pt-10 pb-16 px-4 border-b border-slate-800"
+      >
         <div className="max-w-5xl mx-auto">
           <div className="text-center mb-10">
             <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-indigo-300 bg-indigo-500/15 border border-indigo-400/20 px-3.5 py-1 rounded-full mb-4">
@@ -286,7 +292,10 @@ export default async function ComparisonPage({ params }: { params: Promise<{ slu
                 </div>
               )}
               <div className="flex items-center gap-6">
-                <div className="w-20 h-36 rounded-2xl bg-linear-to-b from-indigo-500 to-blue-700 p-1 shadow-xl shrink-0 flex flex-col justify-between border border-white/20">
+                <div
+                  style={{ background: 'linear-gradient(180deg, #6366f1, #1d4ed8)' }}
+                  className="w-20 h-36 rounded-2xl p-1 shadow-xl shrink-0 flex flex-col justify-between border border-white/20"
+                >
                   <div className="w-6 h-1 bg-black/40 rounded-full mx-auto mt-1" />
                   <div className="text-center px-1">
                     <div className="text-[11px] font-black text-white/90">{matchup.a_screen_size_in}&quot;</div>
@@ -330,7 +339,10 @@ export default async function ComparisonPage({ params }: { params: Promise<{ slu
                 </div>
               )}
               <div className="flex items-center gap-6">
-                <div className="w-20 h-36 rounded-2xl bg-linear-to-b from-rose-500 to-orange-600 p-1 shadow-xl shrink-0 flex flex-col justify-between border border-white/20">
+                <div
+                  style={{ background: 'linear-gradient(180deg, #f43f5e, #ea580c)' }}
+                  className="w-20 h-36 rounded-2xl p-1 shadow-xl shrink-0 flex flex-col justify-between border border-white/20"
+                >
                   <div className="w-6 h-1 bg-black/40 rounded-full mx-auto mt-1" />
                   <div className="text-center px-1">
                     <div className="text-[11px] font-black text-white/90">{matchup.b_screen_size_in}&quot;</div>
