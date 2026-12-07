@@ -1,12 +1,18 @@
-
 import { createClient } from '@supabase/supabase-js'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
+import { pairSlug } from '../search'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 )
+
+function getAmazonUrl(phoneName: string): string {
+  const tag = process.env.NEXT_PUBLIC_AMAZON_TAG || 'phoneversus-21'
+  const query = encodeURIComponent(`${phoneName} unlocked smartphone`)
+  return `https://www.amazon.co.uk/s?k=${query}&tag=${tag}`
+}
 
 async function getMatchupFromSlug(slug: string) {
   const parts = slug.split('-vs-');
@@ -41,7 +47,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
   return {
     title: `${data.a_display_name} vs ${data.b_display_name}: Specs, Pros & Verdict`,
-    description: `Side-by-side comparison of ${data.a_display_name} vs ${data.b_display_name}. See visual battery, camera, RAM, and display differences.`
+    description: `Side-by-side comparison of ${data.a_display_name} vs ${data.b_display_name}. Compare battery life, camera megapixels, RAM, chipset, and UK prices.`
   }
 }
 
@@ -101,7 +107,7 @@ export default async function ComparisonPage({ params }: { params: Promise<{ slu
     .limit(6);
 
   const related = (otherPhones || []).map((p) => ({
-    slug: `${slugA}-vs-${p.slug}`,
+    slug: pairSlug(slugA, p.slug),
     a_display_name: matchup.a_display_name,
     b_display_name: p.display_name,
   }));
@@ -109,6 +115,57 @@ export default async function ComparisonPage({ params }: { params: Promise<{ slu
   const ratingA = parseNum(matchup.a_rating) ?? 78;
   const ratingB = parseNum(matchup.b_rating) ?? 78;
   const { reasonsA, reasonsB } = generateReasons(matchup);
+
+  const batA = parseNum(matchup.a_battery_mah);
+  const batB = parseNum(matchup.b_battery_mah);
+  const camA = parseNum(matchup.a_rear_camera_max_mp);
+  const camB = parseNum(matchup.b_rear_camera_max_mp);
+
+  const winnerName = ratingA >= ratingB ? matchup.a_display_name : matchup.b_display_name;
+  const runnerUpName = ratingA >= ratingB ? matchup.b_display_name : matchup.a_display_name;
+  const winnerScore = Math.max(ratingA, ratingB);
+  const runnerUpScore = Math.min(ratingA, ratingB);
+
+  const faqs = [
+    {
+      q: `Which is better overall, the ${matchup.a_display_name} or the ${matchup.b_display_name}?`,
+      a:
+        ratingA === ratingB
+          ? `Both the ${matchup.a_display_name} and ${matchup.b_display_name} tie with an overall specification score of ${ratingA}/100. Your choice comes down to whether you prefer ${matchup.a_chipset || 'the first device'} or ${matchup.b_chipset || 'the second device'}.`
+          : `Based on technical hardware specifications, the ${winnerName} edges ahead with an overall score of ${winnerScore}/100 compared to ${runnerUpScore}/100 for the ${runnerUpName}.`,
+    },
+    {
+      q: `Does the ${matchup.a_display_name} or ${matchup.b_display_name} have better battery life?`,
+      a:
+        batA && batB
+          ? batA === batB
+            ? `Both phones pack an identical ${batA} mAh battery capacity.`
+            : `The ${batA > batB ? matchup.a_display_name : matchup.b_display_name} has a larger battery at ${Math.max(batA, batB)} mAh compared to ${Math.min(batA, batB)} mAh on the ${batA > batB ? matchup.b_display_name : matchup.a_display_name}.`
+          : `Check the battery table above for detailed capacity and fast-charging wattage differences between the ${matchup.a_display_name} and ${matchup.b_display_name}.`,
+    },
+    {
+      q: `Which phone has the higher resolution main camera?`,
+      a:
+        camA && camB
+          ? camA === camB
+            ? `Both devices feature a ${camA} MP primary rear camera sensor.`
+            : `The ${camA > camB ? matchup.a_display_name : matchup.b_display_name} leads in main sensor resolution with a ${Math.max(camA, camB)} MP primary camera versus ${Math.min(camA, camB)} MP on the ${camA > camB ? matchup.b_display_name : matchup.a_display_name}.`
+          : `Compare the full rear and front camera specifications in our Camera System breakdown above.`,
+    },
+  ];
+
+  const faqSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((item) => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: item.a,
+      },
+    })),
+  };
 
   const visualBars = [
     { label: 'Overall Rating', key: 'rating', unit: '/ 100' },
@@ -182,6 +239,11 @@ export default async function ComparisonPage({ params }: { params: Promise<{ slu
 
   return (
     <div className="min-h-screen bg-[#f8fafc] text-slate-900 font-sans">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+      />
+
       <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200">
         <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2.5 group">
@@ -217,68 +279,92 @@ export default async function ComparisonPage({ params }: { params: Promise<{ slu
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-3xl p-6 flex items-center gap-6 relative overflow-hidden">
+            <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-3xl p-6 flex flex-col justify-between gap-5 relative overflow-hidden">
               {ratingA >= ratingB && (
                 <div className="absolute top-3 right-3 bg-emerald-500 text-slate-950 text-[11px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full">
                   ★ Top Rated
                 </div>
               )}
-              <div className="w-20 h-36 rounded-2xl bg-gradient-to-b from-indigo-500 to-blue-700 p-1 shadow-xl shrink-0 flex flex-col justify-between border border-white/20">
-                <div className="w-6 h-1 bg-black/40 rounded-full mx-auto mt-1" />
-                <div className="text-center px-1">
-                  <div className="text-[11px] font-black text-white/90">{matchup.a_screen_size_in}&quot;</div>
-                  <div className="text-[9px] text-white/70 truncate">{matchup.a_refresh_rate_hz}Hz</div>
+              <div className="flex items-center gap-6">
+                <div className="w-20 h-36 rounded-2xl bg-gradient-to-b from-indigo-500 to-blue-700 p-1 shadow-xl shrink-0 flex flex-col justify-between border border-white/20">
+                  <div className="w-6 h-1 bg-black/40 rounded-full mx-auto mt-1" />
+                  <div className="text-center px-1">
+                    <div className="text-[11px] font-black text-white/90">{matchup.a_screen_size_in}&quot;</div>
+                    <div className="text-[9px] text-white/70 truncate">{matchup.a_refresh_rate_hz}Hz</div>
+                  </div>
+                  <div className="w-8 h-1 bg-white/40 rounded-full mx-auto mb-1" />
                 </div>
-                <div className="w-8 h-1 bg-white/40 rounded-full mx-auto mb-1" />
+
+                <div className="flex-1 min-w-0">
+                  <div className="text-xs font-bold uppercase tracking-wider text-indigo-400 mb-1">Contender 1</div>
+                  <h2 className="text-xl sm:text-2xl font-extrabold text-white truncate">{matchup.a_display_name}</h2>
+                  <p className="text-sm text-slate-300 mt-1 truncate">{matchup.a_chipset}</p>
+                  <div className="mt-4 flex items-center gap-3">
+                    <div className="bg-indigo-500/20 border border-indigo-400/30 rounded-xl px-3 py-1.5">
+                      <span className="text-2xl font-black text-indigo-300">{ratingA}</span>
+                      <span className="text-xs text-slate-400 ml-1">/100</span>
+                    </div>
+                    <div className="text-xs text-slate-300">
+                      <div><strong>{matchup.a_ram_gb} GB</strong> RAM</div>
+                      <div><strong>{matchup.a_battery_mah}</strong> mAh</div>
+                    </div>
+                  </div>
+                </div>
               </div>
 
-              <div className="flex-1 min-w-0">
-                <div className="text-xs font-bold uppercase tracking-wider text-indigo-400 mb-1">Contender 1</div>
-                <h2 className="text-xl sm:text-2xl font-extrabold text-white truncate">{matchup.a_display_name}</h2>
-                <p className="text-sm text-slate-300 mt-1 truncate">{matchup.a_chipset}</p>
-                <div className="mt-4 flex items-center gap-3">
-                  <div className="bg-indigo-500/20 border border-indigo-400/30 rounded-xl px-3 py-1.5">
-                    <span className="text-2xl font-black text-indigo-300">{ratingA}</span>
-                    <span className="text-xs text-slate-400 ml-1">/100</span>
-                  </div>
-                  <div className="text-xs text-slate-300">
-                    <div><strong>{matchup.a_ram_gb} GB</strong> RAM</div>
-                    <div><strong>{matchup.a_battery_mah}</strong> mAh</div>
-                  </div>
-                </div>
-              </div>
+              <a
+                href={getAmazonUrl(matchup.a_display_name)}
+                target="_blank"
+                rel="nofollow sponsored noopener noreferrer"
+                className="w-full inline-flex items-center justify-center gap-2 bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm py-3 px-4 rounded-2xl shadow-md transition-colors"
+              >
+                <span>🛒 Check {matchup.a_display_name} Price on Amazon</span>
+                <span>↗</span>
+              </a>
             </div>
 
-            <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-3xl p-6 flex items-center gap-6 relative overflow-hidden">
+            <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-3xl p-6 flex flex-col justify-between gap-5 relative overflow-hidden">
               {ratingB > ratingA && (
                 <div className="absolute top-3 right-3 bg-emerald-500 text-slate-950 text-[11px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full">
                   ★ Top Rated
                 </div>
               )}
-              <div className="w-20 h-36 rounded-2xl bg-gradient-to-b from-rose-500 to-orange-600 p-1 shadow-xl shrink-0 flex flex-col justify-between border border-white/20">
-                <div className="w-6 h-1 bg-black/40 rounded-full mx-auto mt-1" />
-                <div className="text-center px-1">
-                  <div className="text-[11px] font-black text-white/90">{matchup.b_screen_size_in}&quot;</div>
-                  <div className="text-[9px] text-white/70 truncate">{matchup.b_refresh_rate_hz}Hz</div>
+              <div className="flex items-center gap-6">
+                <div className="w-20 h-36 rounded-2xl bg-gradient-to-b from-rose-500 to-orange-600 p-1 shadow-xl shrink-0 flex flex-col justify-between border border-white/20">
+                  <div className="w-6 h-1 bg-black/40 rounded-full mx-auto mt-1" />
+                  <div className="text-center px-1">
+                    <div className="text-[11px] font-black text-white/90">{matchup.b_screen_size_in}&quot;</div>
+                    <div className="text-[9px] text-white/70 truncate">{matchup.b_refresh_rate_hz}Hz</div>
+                  </div>
+                  <div className="w-8 h-1 bg-white/40 rounded-full mx-auto mb-1" />
                 </div>
-                <div className="w-8 h-1 bg-white/40 rounded-full mx-auto mb-1" />
+
+                <div className="flex-1 min-w-0">
+                  <div className="text-xs font-bold uppercase tracking-wider text-rose-400 mb-1">Contender 2</div>
+                  <h2 className="text-xl sm:text-2xl font-extrabold text-white truncate">{matchup.b_display_name}</h2>
+                  <p className="text-sm text-slate-300 mt-1 truncate">{matchup.b_chipset}</p>
+                  <div className="mt-4 flex items-center gap-3">
+                    <div className="bg-rose-500/20 border border-rose-400/30 rounded-xl px-3 py-1.5">
+                      <span className="text-2xl font-black text-rose-300">{ratingB}</span>
+                      <span className="text-xs text-slate-400 ml-1">/100</span>
+                    </div>
+                    <div className="text-xs text-slate-300">
+                      <div><strong>{matchup.b_ram_gb} GB</strong> RAM</div>
+                      <div><strong>{matchup.b_battery_mah}</strong> mAh</div>
+                    </div>
+                  </div>
+                </div>
               </div>
 
-              <div className="flex-1 min-w-0">
-                <div className="text-xs font-bold uppercase tracking-wider text-rose-400 mb-1">Contender 2</div>
-                <h2 className="text-xl sm:text-2xl font-extrabold text-white truncate">{matchup.b_display_name}</h2>
-                <p className="text-sm text-slate-300 mt-1 truncate">{matchup.b_chipset}</p>
-                <div className="mt-4 flex items-center gap-3">
-                  <div className="bg-rose-500/20 border border-rose-400/30 rounded-xl px-3 py-1.5">
-                    <span className="text-2xl font-black text-rose-300">{ratingB}</span>
-                    <span className="text-xs text-slate-400 ml-1">/100</span>
-                  </div>
-                  <div className="text-xs text-slate-300">
-                    <div><strong>{matchup.b_ram_gb} GB</strong> RAM</div>
-                    <div><strong>{matchup.b_battery_mah}</strong> mAh</div>
-                  </div>
-                </div>
-              </div>
+              <a
+                href={getAmazonUrl(matchup.b_display_name)}
+                target="_blank"
+                rel="nofollow sponsored noopener noreferrer"
+                className="w-full inline-flex items-center justify-center gap-2 bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm py-3 px-4 rounded-2xl shadow-md transition-colors"
+              >
+                <span>🛒 Check {matchup.b_display_name} Price on Amazon</span>
+                <span>↗</span>
+              </a>
             </div>
           </div>
         </div>
@@ -434,6 +520,20 @@ export default async function ComparisonPage({ params }: { params: Promise<{ slu
               </div>
             </div>
           ))}
+        </section>
+
+        <section className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/80 space-y-6">
+          <h3 className="text-2xl font-extrabold text-slate-900">
+            {matchup.a_display_name} vs {matchup.b_display_name}: Verdict & FAQs
+          </h3>
+          <div className="space-y-4">
+            {faqs.map((item, idx) => (
+              <div key={idx} className="p-4 rounded-2xl bg-slate-50 border border-slate-200/70">
+                <h4 className="font-bold text-slate-900 text-base mb-1.5">{item.q}</h4>
+                <p className="text-sm text-slate-600 leading-relaxed">{item.a}</p>
+              </div>
+            ))}
+          </div>
         </section>
 
         {related && related.length > 0 && (
