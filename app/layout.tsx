@@ -1,4 +1,3 @@
-import Script from "next/script";
 import Link from "next/link";
 import "./globals.css";
 
@@ -18,7 +17,6 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="antialiased bg-[#f8fafc] text-slate-900 min-h-screen flex flex-col">
-        <Script src="https://cdn.tailwindcss.com" strategy="beforeInteractive" />
         <div className="flex-1">{children}</div>
         <footer className="border-t border-slate-200 bg-white mt-12 py-8 text-sm text-slate-500">
           <div className="max-w-5xl mx-auto px-4 flex flex-col sm:flex-row justify-between items-center gap-4">
