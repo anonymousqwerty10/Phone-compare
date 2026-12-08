@@ -5,7 +5,6 @@ import type { Metadata } from 'next'
 import PhonePicker from './PhonePicker'
 import { searchPhones, pairSlug, brandOf, type PhoneLite } from './search'
 
-
 export const metadata: Metadata = {
   title: 'PhoneVersus – Compare Any Two Phones Side-by-Side',
   description:
@@ -73,7 +72,7 @@ function ScoreBar({ value, tone }: { value: number | null; tone: 'indigo' | 'ros
 function MatchupCard({ a, b }: { a: PhoneLite; b: PhoneLite }) {
   return (
     <Link
-      href={`/${pairSlug(a.slug, b.slug)}`}
+      href={`/compare/${pairSlug(a.slug, b.slug)}`}
       className="group bg-white p-5 rounded-2xl border border-slate-200 hover:border-indigo-500 hover:shadow-lg transition-all flex flex-col gap-4"
     >
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
@@ -251,7 +250,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ q
                           {rivals.map((r) => (
                             <Link
                               key={r.slug}
-                              href={`/${pairSlug(phone.slug, r.slug)}`}
+                              href={`/compare/${pairSlug(phone.slug, r.slug)}`}
                               className="text-xs font-semibold px-3 py-1.5 rounded-full border border-slate-200 hover:border-indigo-500 hover:text-indigo-600 transition-colors"
                             >
                               vs {r.display_name}
@@ -304,7 +303,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ q
           <div>© {new Date().getFullYear()} PhoneVersus. Specs are for reference; check retailers for current details.</div>
           <nav className="flex gap-5 font-semibold">
             <Link href="/about" className="hover:text-indigo-600">About</Link>
-            <Link href="/privacy" className="hover:text-indigo-600">Privacy</Link>
+            <Link href="/privacy-policy" className="hover:text-indigo-600">Privacy</Link>
             <Link href="/contact" className="hover:text-indigo-600">Contact</Link>
           </nav>
         </div>
@@ -312,3 +311,4 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ q
     </div>
   )
 }
+
