@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import { pairSlug } from '../search'
+import { pairSlug } from '../../search'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,

@@ -114,7 +114,7 @@ export default function PhonePicker({ phones }: Props) {
         <button
           type="button"
           disabled={!ready}
-          onClick={() => ready && router.push(`/${pairSlug(a!.slug, b!.slug)}`)}
+          onClick={() => ready && router.push(`/compare/${pairSlug(a!.slug, b!.slug)}`)}
           className="px-7 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white font-extrabold transition-colors cursor-pointer"
         >
           Compare
@@ -124,3 +124,4 @@ export default function PhonePicker({ phones }: Props) {
     </div>
   )
 }
+
